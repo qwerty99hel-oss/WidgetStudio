@@ -1,0 +1,41 @@
+
+name: Widget Studio Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack source
+        run: |
+          unzip WidgetStudio_CloudBuild.zip
+          cd WidgetStudio_CloudBuild
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build IPA
+        run: |
+          cd WidgetStudio_CloudBuild
+          xcodebuild \
+            -project WidgetStudio.xcodeproj \
+            -scheme WidgetStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/WidgetStudio.app Payload/
+          zip -r WidgetStudio-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WidgetStudio-IPA
+          path: WidgetStudio_CloudBuild/WidgetStudio-unsigned.ipa
